@@ -66,6 +66,12 @@ export function isSupportedUrl(raw: string): boolean {
 
 function run(bin: string, args: string[], timeoutMs: number): Promise<{ code: number; out: string; err: string }> {
   return new Promise((resolve) => {
+    // 11/5: YouTube extraction now needs a JS runtime (yt-dlp only enables deno by default) → hand it Node,
+    // plus the local ffmpeg so formats merge cleanly. Without this every YouTube scan says "private/unavailable".
+    if (/yt-dlp/.test(bin)) {
+      const ff = path.join(homedir(), "projects/voice-claude-app/bin/ffmpeg");
+      args = ["--js-runtimes", `node:${process.execPath}`, ...(existsSync(ff) ? ["--ffmpeg-location", ff] : []), ...args];
+    }
     const p = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     let err = "";
